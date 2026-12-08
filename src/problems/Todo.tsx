@@ -51,6 +51,14 @@ export default function TodoApp() {
     return true;
   });
 
+  //adding a clear button to clear all todos
+  const handleClearTodos = () => {
+    setTodos([]);
+  };
+
+  //X no of todos left to complete
+  const todoleft = todos.filter((todo) => !todo.completed).length;
+
   return (
     <div style={styles.container}>
       <h1 style={styles.title}>Todo List</h1>
@@ -83,6 +91,10 @@ export default function TodoApp() {
             {type.charAt(0).toUpperCase() + type.slice(1)}
           </button>
         ))}
+
+        <button style={styles.filterButton} onClick={handleClearTodos}>
+          Clear
+        </button>
       </div>
 
       {/* Todo List */}
@@ -120,6 +132,11 @@ export default function TodoApp() {
           ))
         )}
       </ul>
+      <span
+        style={{ display: "block", marginTop: "16px", textAlign: "center" }}
+      >
+        {todoleft} task{todoleft !== 1 ? "s" : ""} left
+      </span>
     </div>
   );
 }
