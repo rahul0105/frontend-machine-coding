@@ -53,11 +53,14 @@ export default function TodoApp() {
 
   //adding a clear button to clear all todos
   const handleClearTodos = () => {
-    setTodos([]);
+    setTodos((prev) => prev.filter((todo) => !todo.completed));
   };
 
   //X no of todos left to complete
-  const todoleft = todos.filter((todo) => !todo.completed).length;
+  const itemsLeft = todos.filter((todo) => !todo.completed).length;
+
+  // remove only completed todos
+  const completedCount = todos.length - itemsLeft;
 
   return (
     <div style={styles.container}>
@@ -91,10 +94,6 @@ export default function TodoApp() {
             {type.charAt(0).toUpperCase() + type.slice(1)}
           </button>
         ))}
-
-        <button style={styles.filterButton} onClick={handleClearTodos}>
-          Clear
-        </button>
       </div>
 
       {/* Todo List */}
@@ -135,8 +134,18 @@ export default function TodoApp() {
       <span
         style={{ display: "block", marginTop: "16px", textAlign: "center" }}
       >
-        {todoleft} task{todoleft !== 1 ? "s" : ""} left
+        {itemsLeft} task{itemsLeft !== 1 ? "s" : ""} left
       </span>
+      <button
+        style={{
+          ...styles.filterButton,
+          ...(completedCount === 0 ? styles.filterButtonDisabled : {}),
+        }}
+        onClick={handleClearTodos}
+        disabled={completedCount === 0}
+      >
+        Clear Completed
+      </button>
     </div>
   );
 }
@@ -195,6 +204,11 @@ const styles: { [key: string]: React.CSSProperties } = {
     border: "1px solid #e5e7eb",
     borderRadius: "6px",
     cursor: "pointer",
+  },
+  filterButtonDisabled: {
+    backgroundColor: "#e5e7eb",
+    color: "#9ca3af",
+    cursor: "not-allowed",
   },
   activeFilter: {
     backgroundColor: "#2563eb",

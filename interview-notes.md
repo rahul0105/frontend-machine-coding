@@ -50,30 +50,6 @@ function makeCounter() {
 **Answer:** Event handlers and effects inside a component are closures. They remember the state values of the render in which they were created.
 **Watch out:** stale closure — inside `setInterval`/`setTimeout`, `count` can be an old value. Use the functional update `setCount(c => c + 1)`.
 
----
-
-## React
-
-### ⭐ Q: Why use `.map()` to toggle a todo instead of `todo.completed = !todo.completed`?
-
-**Answer:** React state must not be mutated. `.map()` returns a new array, and `{ ...todo, completed: !todo.completed }` creates a new object for the changed item. React compares references, so a new reference tells it the state changed and it re-renders. Mutating keeps the same reference, so the screen may not update and old state gets corrupted.
-**Keywords:** immutability, new reference, re-render
-
-### Q: Why is `filteredTodos` not stored in `useState`?
-
-**Answer:** It is derived state — calculated from `todos` and `filter` on every render. Storing it separately creates two sources of truth that must be updated together on every add/toggle/delete; missing one update makes them out of sync.
-**Keywords:** derived state, single source of truth, out of sync
-
-### ⭐ Q: Why not use `key={index}` in a list?
-
-**Answer:** Index keys are not stable. When items are added, deleted, filtered or reordered, indexes shift and React reuses the wrong element — component state, input text, focus or an uncontrolled checkbox can jump to the wrong item. Use a stable unique id. Index is fine only for a list that never changes.
-**Example:** New todo added at the top → old item's DOM/state is reused for the new item.
-**Keywords:** stable identity, reconciliation
-
-### Q: What happens if you remove `e.preventDefault()` from a form submit?
-
-**Answer:** The browser does its default form submit and reloads the page. All React state in memory is lost, so the todos disappear. `preventDefault()` stops that default behaviour.
-
 ### Q: What is `this` in JavaScript?
 
 **Answer:** `this` is the object a function is called on. It is not stored in the function — it is decided at call time. Simple rule: `this` = the object to the left of the dot when the function is called.
@@ -104,6 +80,60 @@ const user = { name: "Rahul", sayHiArrow: () => console.log(this.name) };
 user.sayHiArrow(); // undefined
 **Keywords:** lexical this, object literal is not a scope
 
+### Q: What is a Promise?
+
+**Answer:** An object that represents a value that will be ready later. It starts as `pending`, then becomes `fulfilled` (resolve) or `rejected` (reject). It settles only once.
+**Example (my own):** like a food order ticket — pending now, later delivered or cancelled.
+**Keywords:** pending, fulfilled, rejected, settled, executor
+
+### Q: How do you handle errors in promises?
+
+**Answer:** With `.catch()` at the end of the chain — it catches a `reject` or a `throw` from any `.then()` above it. With `async/await`, use `try/catch`. `.finally()` runs in both cases (e.g. hide a loading spinner).
+**Example:**
+fetchData().then(process).catch(err => console.log(err)).finally(() => setLoading(false));
+
+### Q: What is promise chaining?
+
+**Answer:** Linking `.then()` calls so async steps run one after another. Each `.then()` returns a new promise; the value you return goes to the next `.then()`. If you return a promise, the next step waits for it. It replaces "callback hell".
+
+### Q: What do async and await do?
+
+**Answer:** `async` makes a function always return a promise. `await` pauses that function until a promise settles and gives back its result. `await` works only inside `async` functions. It's the same promises, just easier to read, top to bottom.
+**Errors:** if the awaited promise rejects, `await` throws → catch it with `try/catch`.
+
+---
+
+## React
+
+### ⭐ Q: Why use `.map()` to toggle a todo instead of `todo.completed = !todo.completed`?
+
+**Answer:** React state must not be mutated. `.map()` returns a new array, and `{ ...todo, completed: !todo.completed }` creates a new object for the changed item. React compares references, so a new reference tells it the state changed and it re-renders. Mutating keeps the same reference, so the screen may not update and old state gets corrupted.
+**Keywords:** immutability, new reference, re-render
+
+### Q: Why is `filteredTodos` not stored in `useState`?
+
+**Answer:** It is derived state — calculated from `todos` and `filter` on every render. Storing it separately creates two sources of truth that must be updated together on every add/toggle/delete; missing one update makes them out of sync.
+**Keywords:** derived state, single source of truth, out of sync
+
+### ⭐ Q: Why not use `key={index}` in a list?
+
+**Answer:** Index keys are not stable. When items are added, deleted, filtered or reordered, indexes shift and React reuses the wrong element — component state, input text, focus or an uncontrolled checkbox can jump to the wrong item. Use a stable unique id. Index is fine only for a list that never changes.
+**Example:** New todo added at the top → old item's DOM/state is reused for the new item.
+**Keywords:** stable identity, reconciliation
+
+### Q: What happens if you remove `e.preventDefault()` from a form submit?
+
+**Answer:** The browser does its default form submit and reloads the page. All React state in memory is lost, so the todos disappear. `preventDefault()` stops that default behaviour.
+
+### Q: Accordion — why is open state `string | null` and not `boolean`?
+
+**Answer:** A boolean describes only one item. Storing the id of the open item says exactly which one is open, `null` means none, and it guarantees only one can be open at a time. Each item's `isOpen` is derived: `openId === item.id`. For multiple open items, store `string[]`.
+
+### ⭐ Q: In an accordion with single/multiple mode, what happens to open items when you switch to single mode?
+
+**Answer:** I keep the state valid for the current mode. When the user switches to single mode, I trim the open ids in the event handler (`setOpenIds(prev => prev.slice(-1))` keeps the last opened item). Render just derives `isOpen = openIds.includes(id)`. Hiding extra items with conditions in render is wrong — the state still holds them, so they reappear later.
+**Keywords:** keep state valid, fix data not display, derive UI from state, one state for both modes
+
 ---
 
 ## Mistakes log
@@ -115,3 +145,6 @@ user.sayHiArrow(); // undefined
 | 2026-12-07 | `key={index}`          | Said "no problem, index is unique"                   | Index is not stable; wrong element reused                                       |
 | 2026-12-08 | `this`                 | Thought `const fn = user.sayHi; fn()` prints "Rahul" | Copying a method loses `this`; use `bind`                                       |
 | 2026-12-08 | Todo "Clear completed" | Cleared ALL todos with `setTodos([])`                | Remove only completed: `filter(t => !t.completed)`; read requirements carefully |
+| 2026-12-09 | Promises               | `failsAfter(ms)` ignored `ms` (hardcoded 1000)       | Always use the parameter; test with different values                            |
+| 2026-12-09 | Todo                   | Used `filteredTodos` to count completed              | Derived counts must use the full list (`todos`)                                 |
+| 2026-12-11 | Accordion              | Used if/else in render to hide extra open items      | Trim state in the mode-change handler; render stays `includes(id)`              |
