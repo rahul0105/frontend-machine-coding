@@ -101,6 +101,14 @@ fetchData().then(process).catch(err => console.log(err)).finally(() => setLoadin
 **Answer:** `async` makes a function always return a promise. `await` pauses that function until a promise settles and gives back its result. `await` works only inside `async` functions. It's the same promises, just easier to read, top to bottom.
 **Errors:** if the awaited promise rejects, `await` throws → catch it with `try/catch`.
 
+### ⭐ Q: Explain the event loop.
+
+**Answer:** JS is single-threaded — one thing runs on the call stack at a time. Async work (timers, network, events) is handled by Web APIs; their callbacks wait in queues. Order: all sync code → ALL microtasks (until the queue is empty, even new ones) → ONE macrotask → all microtasks again → repeat. Both queues are FIFO.
+**Micro:** promise `.then/.catch/.finally`, code after `await`, `queueMicrotask`
+**Macro:** `setTimeout`, `setInterval`, events (click), I/O
+**Watch out:** code after `await` joins the micro queue at the moment `await` runs. `setTimeout(fn, 0)` means "at least 0 ms", after sync code and all microtasks. A long sync loop freezes the page — no clicks, no repaint.
+**Keywords:** call stack, Web APIs, microtask queue, macrotask/task queue, FIFO, non-blocking
+
 ---
 
 ## React
@@ -138,13 +146,15 @@ fetchData().then(process).catch(err => console.log(err)).finally(() => setLoadin
 
 ## Mistakes log
 
-| Date       | Topic                  | What I got wrong                                     | Correct idea                                                                    |
-| ---------- | ---------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 2026-12-07 | `once()`               | Didn't return an inner function                      | Return a function to keep `hasRun` alive                                        |
-| 2026-12-07 | `.map()` toggle        | Said "to traverse items"                             | Immutability → new reference → re-render                                        |
-| 2026-12-07 | `key={index}`          | Said "no problem, index is unique"                   | Index is not stable; wrong element reused                                       |
-| 2026-12-08 | `this`                 | Thought `const fn = user.sayHi; fn()` prints "Rahul" | Copying a method loses `this`; use `bind`                                       |
-| 2026-12-08 | Todo "Clear completed" | Cleared ALL todos with `setTodos([])`                | Remove only completed: `filter(t => !t.completed)`; read requirements carefully |
-| 2026-12-09 | Promises               | `failsAfter(ms)` ignored `ms` (hardcoded 1000)       | Always use the parameter; test with different values                            |
-| 2026-12-09 | Todo                   | Used `filteredTodos` to count completed              | Derived counts must use the full list (`todos`)                                 |
-| 2026-12-11 | Accordion              | Used if/else in render to hide extra open items      | Trim state in the mode-change handler; render stays `includes(id)`              |
+| Date       | Topic                  | What I got wrong                                                   | Correct idea                                                                    |
+| ---------- | ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| 2026-12-07 | `once()`               | Didn't return an inner function                                    | Return a function to keep `hasRun` alive                                        |
+| 2026-12-07 | `.map()` toggle        | Said "to traverse items"                                           | Immutability → new reference → re-render                                        |
+| 2026-12-07 | `key={index}`          | Said "no problem, index is unique"                                 | Index is not stable; wrong element reused                                       |
+| 2026-12-08 | `this`                 | Thought `const fn = user.sayHi; fn()` prints "Rahul"               | Copying a method loses `this`; use `bind`                                       |
+| 2026-12-08 | Todo "Clear completed" | Cleared ALL todos with `setTodos([])`                              | Remove only completed: `filter(t => !t.completed)`; read requirements carefully |
+| 2026-12-09 | Promises               | `failsAfter(ms)` ignored `ms` (hardcoded 1000)                     | Always use the parameter; test with different values                            |
+| 2026-12-09 | Todo                   | Used `filteredTodos` to count completed                            | Derived counts must use the full list (`todos`)                                 |
+| 2026-12-11 | Accordion              | Used if/else in render to hide extra open items                    | Trim state in the mode-change handler; render stays `includes(id)`              |
+| 2026-12-11 | Event loop             | Thought later setTimeout runs first; called setTimeout a microtask | Macro queue is FIFO; setTimeout = macrotask                                     |
+| 2026-12-11 | Event loop             | Put P before R2                                                    | Micro queue is FIFO too; await's rest is queued when the await line runs        |
