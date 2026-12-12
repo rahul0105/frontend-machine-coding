@@ -142,6 +142,37 @@ fetchData().then(process).catch(err => console.log(err)).finally(() => setLoadin
 **Answer:** I keep the state valid for the current mode. When the user switches to single mode, I trim the open ids in the event handler (`setOpenIds(prev => prev.slice(-1))` keeps the last opened item). Render just derives `isOpen = openIds.includes(id)`. Hiding extra items with conditions in render is wrong — the state still holds them, so they reappear later.
 **Keywords:** keep state valid, fix data not display, derive UI from state, one state for both modes
 
+### ⭐ Q: When do you use `setX(prev => ...)` instead of `setX(value)`?
+
+**Answer:** When the new state depends on the previous state. React batches state updates, so the state variable inside a handler can be stale (an old value from that render). The functional update gets `prev`, which is always the latest value.
+**Example:** Calling `setCount(count + 1)` three times in one click adds only 1. `setCount(prev => prev + 1)` three times adds 3. My Counter fix: `setCount(prev => Math.max(0, prev - step))`.
+**Watch out:** also use it inside `setInterval`/`setTimeout` to avoid stale closures.
+**Keywords:** batching, stale state, functional update, latest value
+
+### Q: When do you need `aria-label`?
+
+**Answer:** When an element has no visible text, like an icon-only button or link. Screen readers can't read an icon, so `aria-label` gives the element a name. Hide the decorative icon with `aria-hidden="true"`.
+**Example:** `<a href="..." aria-label="Book an appointment on WhatsApp"><WhatsAppIcon aria-hidden="true" /></a>`
+**Watch out:** if the button already has visible text, don't add `aria-label`. It overrides the visible text for screen readers.
+**Keywords:** accessible name, icon-only button, screen reader
+
+### Q: When do you extract a reusable component?
+
+**Answer:** When the same UI pattern repeats (3+ times) and the small differences can be covered by props. Avoid over-abstraction: don't add a prop that only one place needs. Keep the one-off part outside the component.
+**Example:** `SectionHeading` (`eyebrow`, `title`, `subtitle`, `light`) used in 4 sections. In Doctor.js, `doctor.role` stays outside as a `<p>` because only that section needs it.
+**Keywords:** reusable component, props, over-abstraction, DRY
+
+---
+
+## Next.js
+
+### ⭐ Q: Are Server Actions safe because they run on the server?
+
+**Answer:** No. Every Server Action is a public POST endpoint that anyone can call directly. Each action must check authentication and authorization inside the action itself, and every query must be scoped to the user's workspace. Checking only in a layout or middleware is not enough.
+**Example (ClientFlow):** `updateMany({ where: { id: clientId, workspaceId: workspace.id } })`. The `workspaceId` comes from `requireWorkspace()` on the server, never from the client.
+**Watch out:** never accept `workspaceId`, `userId` or role as an action argument from the client.
+**Keywords:** public endpoint, authorization, IDOR, multi-tenant, scope every query
+
 ---
 
 ## Mistakes log
@@ -158,3 +189,6 @@ fetchData().then(process).catch(err => console.log(err)).finally(() => setLoadin
 | 2026-12-11 | Accordion              | Used if/else in render to hide extra open items                    | Trim state in the mode-change handler; render stays `includes(id)`              |
 | 2026-12-11 | Event loop             | Thought later setTimeout runs first; called setTimeout a microtask | Macro queue is FIFO; setTimeout = macrotask                                     |
 | 2026-12-11 | Event loop             | Put P before R2                                                    | Micro queue is FIFO too; await's rest is queued when the await line runs        |
+| 2026-12-12 | Functional update      | Answer 7/10: didn't explain batching clearly                       | Batched updates → state in handler is stale; `prev` is always latest            |
+| 2026-12-12 | WhatsApp button        | Kept both `absolute` and `fixed` classes                           | One positioning class only: `fixed`                                             |
+| 2026-12-12 | ClientFlow             | Didn't push code for 40 days                                       | Commit + push at the end of every work day                                      |

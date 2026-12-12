@@ -1,6 +1,5 @@
 import React, { useState, type FormEvent } from "react";
 
-// 1. Define the TypeScript interface for a Todo item
 interface Todo {
   id: string;
   text: string;
@@ -14,8 +13,7 @@ export default function TodoApp() {
   const [inputText, setInputText] = useState<string>("");
   const [filter, setFilter] = useState<FilterType>("all");
 
-  // 2. Add a new todo with a unique ID
-  const handleAddTodo = (e: FormEvent) => {
+  const handleAddTodo = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmedText = inputText.trim();
     if (!trimmedText) return;
@@ -30,7 +28,6 @@ export default function TodoApp() {
     setInputText("");
   };
 
-  // 3. Toggle the completed state when checkbox is clicked
   const handleToggleTodo = (id: string) => {
     setTodos((prev) =>
       prev.map((todo) =>
@@ -39,57 +36,58 @@ export default function TodoApp() {
     );
   };
 
-  // Optional: Delete a todo item
   const handleDeleteTodo = (id: string) => {
     setTodos((prev) => prev.filter((todo) => todo.id !== id));
   };
 
-  // 4. Filter todos based on the active filter button
+  const handleClearCompleted = () => {
+    setTodos((prev) => prev.filter((todo) => !todo.completed));
+  };
+
   const filteredTodos = todos.filter((todo) => {
     if (filter === "completed") return todo.completed;
     if (filter === "incomplete") return !todo.completed;
     return true;
   });
 
-  //adding a clear button to clear all todos
-  const handleClearTodos = () => {
-    setTodos((prev) => prev.filter((todo) => !todo.completed));
-  };
-
-  //X no of todos left to complete
   const itemsLeft = todos.filter((todo) => !todo.completed).length;
-
-  // remove only completed todos
   const completedCount = todos.length - itemsLeft;
 
   return (
-    <div style={styles.container}>
-      <h1 style={styles.title}>Todo List</h1>
+    <div className="max-w-md mx-auto my-10 p-6 font-sans bg-white rounded-xl shadow-md border border-gray-100">
+      <h1 className="mb-5 text-2xl font-bold text-center text-gray-900">
+        Todo List
+      </h1>
 
       {/* Input Form */}
-      <form onSubmit={handleAddTodo} style={styles.form}>
+      <form onSubmit={handleAddTodo} className="flex gap-2 mb-4">
         <input
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           placeholder="Add a new task..."
-          style={styles.input}
+          className="flex-1 px-3 py-2.5 text-base border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
-        <button type="submit" style={styles.addButton}>
+        <button
+          type="submit"
+          className="px-4 py-2.5 text-base font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors cursor-pointer"
+        >
           Add
         </button>
       </form>
 
       {/* Filter Buttons */}
-      <div style={styles.filterGroup}>
+      <div className="flex justify-center gap-2 mb-4">
         {(["all", "incomplete", "completed"] as FilterType[]).map((type) => (
           <button
             key={type}
+            type="button"
             onClick={() => setFilter(type)}
-            style={{
-              ...styles.filterButton,
-              ...(filter === type ? styles.activeFilter : {}),
-            }}
+            className={`px-3 py-1.5 text-sm font-medium rounded-md border transition-colors cursor-pointer ${
+              filter === type
+                ? "bg-blue-600 text-white border-blue-600"
+                : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
+            }`}
           >
             {type.charAt(0).toUpperCase() + type.slice(1)}
           </button>
@@ -97,33 +95,37 @@ export default function TodoApp() {
       </div>
 
       {/* Todo List */}
-      <ul style={styles.list}>
+      <ul className="divide-y divide-gray-200">
         {filteredTodos.length === 0 ? (
-          <li style={styles.emptyState}>No tasks found.</li>
+          <li className="py-6 text-center text-gray-400">No tasks found.</li>
         ) : (
           filteredTodos.map((todo) => (
-            <li key={todo.id} style={styles.listItem}>
-              <label style={styles.label}>
+            <li
+              key={todo.id}
+              className="flex items-center justify-between py-3 px-2 hover:bg-gray-50 transition-colors"
+            >
+              <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
                 <input
                   type="checkbox"
                   checked={todo.completed}
                   onChange={() => handleToggleTodo(todo.id)}
-                  style={styles.checkbox}
+                  className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer shrink-0"
                 />
                 <span
-                  style={{
-                    ...styles.todoText,
-                    textDecoration: todo.completed ? "line-through" : "none",
-                    color: todo.completed ? "#888" : "#222",
-                  }}
+                  className={`text-base break-words transition-colors ${
+                    todo.completed
+                      ? "line-through text-gray-400"
+                      : "text-gray-800"
+                  }`}
                 >
                   {todo.text}
                 </span>
               </label>
               <button
+                type="button"
                 onClick={() => handleDeleteTodo(todo.id)}
-                style={styles.deleteButton}
                 aria-label="Delete task"
+                className="ml-2 px-2 py-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors cursor-pointer shrink-0"
               >
                 ✕
               </button>
@@ -131,129 +133,25 @@ export default function TodoApp() {
           ))
         )}
       </ul>
-      <span
-        style={{ display: "block", marginTop: "16px", textAlign: "center" }}
-      >
-        {itemsLeft} task{itemsLeft !== 1 ? "s" : ""} left
-      </span>
-      <button
-        style={{
-          ...styles.filterButton,
-          ...(completedCount === 0 ? styles.filterButtonDisabled : {}),
-        }}
-        onClick={handleClearTodos}
-        disabled={completedCount === 0}
-      >
-        Clear Completed
-      </button>
+
+      {/* Footer Info & Clear Button */}
+      <div className="flex items-center justify-between mt-5 pt-4 border-t border-gray-100 text-sm text-gray-600">
+        <span>
+          {itemsLeft} task{itemsLeft !== 1 ? "s" : ""} left
+        </span>
+        <button
+          type="button"
+          onClick={handleClearCompleted}
+          disabled={completedCount === 0}
+          className={`px-3 py-1.5 rounded-md border font-medium transition-colors ${
+            completedCount === 0
+              ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
+              : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 cursor-pointer"
+          }`}
+        >
+          Clear Completed
+        </button>
+      </div>
     </div>
   );
 }
-
-// Inline styles for zero-dependency copy-pasting
-const styles: { [key: string]: React.CSSProperties } = {
-  container: {
-    maxWidth: "450px",
-    margin: "40px auto",
-    padding: "24px",
-    fontFamily: "system-ui, -apple-system, sans-serif",
-    backgroundColor: "#ffffff",
-    borderRadius: "12px",
-    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-  },
-  title: {
-    margin: "0 0 20px",
-    fontSize: "24px",
-    textAlign: "center",
-    color: "#111",
-  },
-  form: {
-    display: "flex",
-    gap: "8px",
-    marginBottom: "16px",
-  },
-  input: {
-    flex: 1,
-    padding: "10px 12px",
-    fontSize: "16px",
-    border: "1px solid #ccc",
-    borderRadius: "6px",
-    outline: "none",
-  },
-  addButton: {
-    padding: "10px 18px",
-    fontSize: "16px",
-    backgroundColor: "#2563eb",
-    color: "#fff",
-    border: "none",
-    borderRadius: "6px",
-    cursor: "pointer",
-    fontWeight: 500,
-  },
-  filterGroup: {
-    display: "flex",
-    justifyContent: "center",
-    gap: "8px",
-    marginBottom: "16px",
-  },
-  filterButton: {
-    padding: "6px 12px",
-    fontSize: "14px",
-    backgroundColor: "#f3f4f6",
-    color: "#374151",
-    border: "1px solid #e5e7eb",
-    borderRadius: "6px",
-    cursor: "pointer",
-  },
-  filterButtonDisabled: {
-    backgroundColor: "#e5e7eb",
-    color: "#9ca3af",
-    cursor: "not-allowed",
-  },
-  activeFilter: {
-    backgroundColor: "#2563eb",
-    color: "#ffffff",
-    borderColor: "#2563eb",
-  },
-  list: {
-    listStyle: "none",
-    padding: 0,
-    margin: 0,
-  },
-  listItem: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "10px 8px",
-    borderBottom: "1px solid #eee",
-  },
-  label: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-    cursor: "pointer",
-    flex: 1,
-  },
-  checkbox: {
-    width: "18px",
-    height: "18px",
-    cursor: "pointer",
-  },
-  todoText: {
-    fontSize: "16px",
-    transition: "color 0.2s ease",
-  },
-  deleteButton: {
-    background: "none",
-    border: "none",
-    color: "#ef4444",
-    fontSize: "16px",
-    cursor: "pointer",
-    padding: "4px 8px",
-  },
-  emptyState: {
-    textAlign: "center",
-    color: "#888",
-    padding: "20px 0",
-  },
-};
