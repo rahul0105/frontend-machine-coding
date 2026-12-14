@@ -162,6 +162,19 @@ fetchData().then(process).catch(err => console.log(err)).finally(() => setLoadin
 **Example:** `SectionHeading` (`eyebrow`, `title`, `subtitle`, `light`) used in 4 sections. In Doctor.js, `doctor.role` stays outside as a `<p>` because only that section needs it.
 **Keywords:** reusable component, props, over-abstraction, DRY
 
+### ⭐ Q: When do you need `useEffect`, and when don't you?
+
+**Answer:** Use an Effect only to sync with something OUTSIDE React: fetching data, subscriptions, timers, or browser APIs like `document.title`. If there is no external system, you usually don't need an Effect. Effects run after render, so setting state inside them causes an extra render and a flash of old data.
+**Don't use an Effect to:**
+
+1. **Calculate derived data:** compute it during render. (`filteredTodos`, `itemsLeft`, `isDecreaseDisabled`)
+2. **Reset state when a prop changes:** change the component's `key`. (ClientFlow client form)
+3. **Run logic after a user action:** put it in the event handler. (Accordion: trim `openIds` in `onChange`)
+4. **Chain updates (effect -> setState -> another effect):** update related state together in one handler.
+   **Example (ClientFlow):** I removed a `useEffect` that copied `client` props into form state. Now `useState(client?.name ?? "")` reads the initial value, and the parent changes `key` on every open, so the form always starts fresh.
+   **Watch out:** if an Effect only does `setX(...)` from props or state, it's almost always a code smell.
+   **Keywords:** external system, derived state, key reset, event handler, extra render
+
 ### Q: How does a `useDebounce` hook work? What if you remove the cleanup?
 
 **Answer:** It keeps a `debouncedValue` in state. A `useEffect` starts a `setTimeout` whenever `value` changes, and the cleanup clears the previous timer. So only the last timer fires, after the user stops typing.
