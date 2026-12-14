@@ -162,6 +162,13 @@ fetchData().then(process).catch(err => console.log(err)).finally(() => setLoadin
 **Example:** `SectionHeading` (`eyebrow`, `title`, `subtitle`, `light`) used in 4 sections. In Doctor.js, `doctor.role` stays outside as a `<p>` because only that section needs it.
 **Keywords:** reusable component, props, over-abstraction, DRY
 
+### Q: How does a `useDebounce` hook work? What if you remove the cleanup?
+
+**Answer:** It keeps a `debouncedValue` in state. A `useEffect` starts a `setTimeout` whenever `value` changes, and the cleanup clears the previous timer. So only the last timer fires, after the user stops typing.
+**Without cleanup:** every keystroke's timer fires, so the value updates for every character, just delayed. It becomes a delay, not a debounce (one API call per keystroke). Cleanup also stops the timer from firing after unmount.
+**Watch out:** debounce delays the VALUE, not the RENDER. Filtering in render still runs on every keystroke. Use `useMemo([debouncedValue])` for expensive work.
+**Keywords:** setTimeout, clearTimeout, cleanup, "no cleanup = no reset", useMemo
+
 ---
 
 ## Next.js
