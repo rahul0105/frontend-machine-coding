@@ -195,6 +195,35 @@ fetchData().then(process).catch(err => console.log(err)).finally(() => setLoadin
 
 ---
 
+## Deployment (ClientFlow: Vercel + Neon)
+
+### Q: `prisma migrate dev` vs `prisma migrate deploy`?
+
+**Answer:** `migrate dev` is for local development: it creates a new migration file from schema changes and applies it to the dev database. It can ask to reset the database if it detects drift. `migrate deploy` is for staging and production: it only applies pending migration files, never creates new ones, never resets, never prompts.
+**Keywords:** migration files, drift, never reset production
+
+### Q: Why add `"postinstall": "prisma generate"`?
+
+**Answer:** The generated Prisma client (`/generated`) is gitignored, so Vercel's fresh copy from GitHub doesn't have it. `postinstall` runs automatically after `npm install`, so the client (with its TypeScript types) is generated before `next build`.
+**Keywords:** gitignored build output, npm lifecycle script
+
+### Q: Why use `upsert` in a seed script?
+
+**Answer:** `upsert` updates the record if it exists, or creates it if not, in one operation. That makes the seed idempotent: running it 10 times gives the same result as once, with no unique-constraint errors. In ClientFlow I also `deleteMany` + `createMany` the demo clients, so re-running the seed resets the demo.
+**Keywords:** idempotent, upsert, safe to re-run, demo reset
+
+### Q: Why set env vars in both `.env` and Vercel?
+
+**Answer:** `.env` is gitignored, so secrets never reach GitHub and Vercel can't read them from the repo. Each environment also needs different values: local Postgres vs Neon, and a different `AUTH_SECRET`. Same code, different config.
+**Keywords:** secrets out of git, per-environment config
+
+### ⭐ Q: Why upgrade dependencies through a PR + preview deploy?
+
+**Answer:** `main` is the live site, and every push to it deploys to users. A branch + PR isolates the change, and Vercel gives the PR its own preview URL running on real servers with real env vars. I tested the Next.js 16.4.3 -> 16.5.1 security upgrade on the preview, then merged. If it had broken, I'd close the PR and production would be untouched.
+**Keywords:** preview deployment, test before production, safe rollout
+
+---
+
 ## Mistakes log
 
 | Date       | Topic                  | What I got wrong                                                   | Correct idea                                                                    |
