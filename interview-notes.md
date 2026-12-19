@@ -182,6 +182,21 @@ fetchData().then(process).catch(err => console.log(err)).finally(() => setLoadin
 **Watch out:** debounce delays the VALUE, not the RENDER. Filtering in render still runs on every keystroke. Use `useMemo([debouncedValue])` for expensive work.
 **Keywords:** setTimeout, clearTimeout, cleanup, "no cleanup = no reset", useMemo
 
+### Q: Why use a library Popover (Base UI) instead of an absolutely positioned div?
+
+**Answer:** My hand-made `absolute` div went off-screen on mobile. A library Popover handles collision: it flips or shifts to stay inside the viewport. It also gives accessibility for free: Escape closes it, focus moves in and back, ARIA attributes, and closing on outside click.
+**Keywords:** collision detection, viewport, focus management, don't reinvent
+
+### Q: Why is `debouncedSearchQuery` (not `searchQuery`) in the `useMemo` dependencies?
+
+**Answer:** The pipeline is clients -> search -> filter -> sort, all derived in one `useMemo([clients, debouncedSearchQuery, appliedFilters, sortBy])`. `searchQuery` changes on every keystroke, so the whole pipeline would re-run on each key. `debouncedSearchQuery` changes only after typing pauses (300ms).
+**Keywords:** derived state, useMemo dependencies, debounce
+
+### ⭐ Q: Why is `clients.filter(...).sort(...)` safe, but `clients.sort(...)` isn't?
+
+**Answer:** `.sort()` mutates the array in place. `clients` comes from props, so sorting it directly would change data React doesn't own. `.filter()` returns a new array, so sorting that copy is safe. Without a filter, copy first: `[...clients].sort(...)`.
+**Keywords:** immutability, in-place mutation, props are read-only
+
 ---
 
 ## Next.js
@@ -221,6 +236,30 @@ fetchData().then(process).catch(err => console.log(err)).finally(() => setLoadin
 
 **Answer:** `main` is the live site, and every push to it deploys to users. A branch + PR isolates the change, and Vercel gives the PR its own preview URL running on real servers with real env vars. I tested the Next.js 16.4.3 -> 16.5.1 security upgrade on the preview, then merged. If it had broken, I'd close the PR and production would be untouched.
 **Keywords:** preview deployment, test before production, safe rollout
+
+---
+
+## Testing (Playwright)
+
+### Q: What's the difference between an E2E test and a unit test?
+
+**Answer:** A unit test checks one function or component in isolation, fast, with fake dependencies. An E2E test drives a real browser through the real app (UI, server, database) like a user would. ClientFlow's E2E tests register a user, create a client, and check workspace isolation.
+**Keywords:** isolation vs full flow, speed vs confidence
+
+### ⭐ Q: What does your workspace isolation test check, and why is it the most important one?
+
+**Answer:** User A creates a client and copies its URL. User B logs in from a separate browser context and opens that URL. The test expects a 404 and that the client name never appears. It also has a positive control: User A CAN see it first, so a 404 isn't just a broken page. In a multi-tenant SaaS, leaking one customer's data to another is the worst possible bug.
+**Keywords:** multi-tenancy, browser context, positive control, data leak
+
+### Q: Why use `getByRole` / `getByLabel` locators?
+
+**Answer:** They find elements the way users and screen readers do (by role and accessible name), not by CSS classes that change with styling. If `getByRole("button", { name: "Sign out" })` can't find it, a screen reader user probably can't either, so the tests also catch accessibility problems.
+**Keywords:** user-facing locators, resilient tests, accessibility
+
+### Q: What was the hydration race in your login test?
+
+**Answer:** The server sends the login form as HTML, so Playwright can type before React hydrates. When React takes over, it resets the controlled inputs, so the login failed sometimes (a flaky test). I waited for `networkidle` after the redirect. A stronger fix is asserting `toHaveValue` after `fill`, which retries until the value sticks.
+**Keywords:** SSR, hydration, flaky test, auto-retrying assertions
 
 ---
 
